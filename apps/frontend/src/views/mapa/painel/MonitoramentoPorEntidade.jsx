@@ -8,7 +8,7 @@ import { useCache } from "../../../hooks/useCache";
 
 import { eventosService, mutacoesService } from "../../../services/historyService";
 import { batchService } from "../../../services/batchService";
-import { necessidadesService, entidadesService } from "../../../services/crudService";
+import { entidadesService, atividadesService } from "../../../services/crudService";
 
 import { renderOptions, StandardCard, StandardInput } from "../../../utils/formUtils";
 import Loading from "../../../components/Loading";
@@ -105,7 +105,7 @@ export default function MonitoramentoPorEntidade({ entidades, tipoEntidadeId, st
           eventos: eventosService,
           entidade: entidadesService(tipoEntidadeId),
           mutacoes: mutacoesService,
-          necessidades: necessidadesService,
+          necessidades: atividadesService,
         }
       })
 

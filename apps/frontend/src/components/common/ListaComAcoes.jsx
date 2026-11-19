@@ -74,7 +74,6 @@ function ListaComAcoes ({linhaStyle, colunas, sort, dados, acoes,}) {
       return { orderKey, direcao: "asc" };
     });
   };
-
     /* RENDER */
     return (
       <Card>

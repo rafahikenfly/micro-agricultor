@@ -12,7 +12,7 @@ import { entitiesInBounds, getMouseInMapSpace } from "../../../utils/coordinates
 import { circleFromEntity, rectFromEntity, resizeCircleRadius, resizeRect } from "../../../utils/geometryUtils";
 
 import { batchService } from "../../../services/batchService";
-import { hortasService, canteirosService, plantasService, entidadesService, dispositivosService, tarefasService} from "../../../services/crudService";
+import { hortasService, canteirosService, plantasService, entidadesService, dispositivosService, atividadesService} from "../../../services/crudService";
 import { eventosService, mutacoesService } from "../../../services/historyService";
 
 import { NoUser } from "../../../components/common/NoUser";
@@ -29,12 +29,13 @@ import { useMemo } from "react";
 import MapaContextMenu from "./MapaContextMenu";
 import MapaTelemetria from "./MapaTelemetria";
 import { unixToReadableString } from "../../../utils/dateUtils";
+import { useToast } from "../../../services/toast/toastProvider";
 
 const servicesMap = {
   [ENTIDADE.planta.id]: plantasService,
   [ENTIDADE.canteiro.id]: canteirosService,
   [ENTIDADE.dispositivo.id]: dispositivosService,
-  tarefa: tarefasService,
+  atividades: atividadesService,
 }
 
 export default function MapaCanvas () {
@@ -48,7 +49,8 @@ export default function MapaCanvas () {
 
   //Conecta hooks
   const svgRef = useRef(null);
-  const { activeTool, toolSetup, setTool, setToolState, dragActive, selection, previewActive, setShowModal, filters, setShowPainel } = useMapaEngine();
+  const { activeTool, toolSetup, dragActive, selection, previewActive, setShowModal, setShowContextMenu, showContextMenu, filters } = useMapaEngine();
+  const { toastMessage } = useToast();
   const { drag, dragStart, dragMove, dragFinish } = useDrag();
   const { gRef, pan, zoomAt, rotateAt, centerOn, focusOn } = useSVGTransform({
     onRotate: (newRotate) => setRotateState(newRotate),
@@ -58,7 +60,6 @@ export default function MapaCanvas () {
 
   //States
   const [rotateState, setRotateState] = useState(0);
-  const [contextMenu, setContextMenu] = useState(null);
   //const [zoomState, setZoomState] = useState(0);
   const [horta, setHorta] = useState(null);
   const [canteiros, setCanteiros] = useState([]);
@@ -355,7 +356,7 @@ export default function MapaCanvas () {
   const handleContextMenu = (evt, tipoEntidadeId, entidade) => {
     let opcoes = [
       { label: `Editar ${tipoEntidadeId}`, onClick: ()=>{
-        setContextMenu(null)
+        setShowContextMenu(false);
         setShowModal({
           tipo: tipoEntidadeId,
           data: entidade
@@ -364,19 +365,26 @@ export default function MapaCanvas () {
     ];
 
     if (activeTool === "operar" && toolSetup.operar) {
-      if (entidadesAoAlcance({dispositivo: toolSetup.operar, entidades: [entidade]}).length > 0) {
-        opcoes = opcoes.concat(
-        criarContextoDispositivo({
+      if (entidadesAoAlcance({
+        dispositivo: toolSetup.operar,
+        entidades: [entidade]})
+        .length) opcoes.push(
+          ...criarContextoDispositivo({
           dispositivo: toolSetup.operar,
-          tipoAlvo: tipoEntidadeId,
-          entidade,
+          tipoEntidadeId,
+          entidadeId: entidade.id,
           user,
-          onHide: ()=>{setContextMenu(null)},
-          servicesMap,
+          onHide: ()=>{
+            setShowContextMenu(false)
+            toastMessage({
+              body: `Atividade enviada com sucesso para ${toolSetup.operar.nome}`,
+              variant: "success",
+            });
+          },
+          services: servicesMap,
         }));
-      }
     }
-    setContextMenu({
+    setShowContextMenu({
       x: evt.clientX,
       y: evt.clientY,
       opcoes,
@@ -471,12 +479,12 @@ export default function MapaCanvas () {
         orientacao={horta?.posicao?.orientacao}
         rotacao={rotateState}
       />
-      {contextMenu && (
+      {showContextMenu && (
         <MapaContextMenu
-          x={contextMenu.x}
-          y={contextMenu.y}
-          opcoes={contextMenu.opcoes}
-          onClose={() => setContextMenu(null)}
+          x={showContextMenu.x}
+          y={showContextMenu.y}
+          opcoes={showContextMenu.opcoes}
+          onClose={() => setShowContextMenu(false)}
         />
       )}
     </div>

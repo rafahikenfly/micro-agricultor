@@ -2,9 +2,9 @@ import { log } from "../core/logger/index.js";
 import { criarEvento, aplicarRegraPorBatch, ENTIDADE, EVENTO, ORIGEM, evoluirEntidade } from "micro-agricultor";
 import { cacheService, plantasService, canteirosService, eventosService, mutacoesService, batchService } from "../services/index.js";
 
-export async function evolucaoDiaria() {
-    log("Iniciando evolução diária de características das entidades...")
-    const user = { uid: "evolucaoDiaria", nome: ORIGEM.BACKEND.id };
+export async function evolucaoEstados() {
+    log("Iniciando evolução de características das entidades...")
+    const user = { uid: "evolucaoEstados", nome: ORIGEM.BACKEND.id };
 
     const [
       cacheCaracteristicas,
@@ -110,6 +110,6 @@ export async function evolucaoDiaria() {
 
     await batch.commit();
 
-    log("Evolução de entidades concluída.")
+    log("Evolução de estados de entidades concluída.")
     return;
 }

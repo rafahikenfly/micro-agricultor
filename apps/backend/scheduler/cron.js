@@ -1,23 +1,10 @@
 // efeitos/dailyMaintenance.scheduler.js
 
 import cron from "node-cron";
-import { dailyEvolution } from "./dailyEvolution.js";
 import { runJob } from "../pipeline/runJob.js";
 import { log } from "../core/logger/index.js";
 import { cacheService } from "../services/cache.js";
 
-
-const dailyTasks = [
-  { name: "plantStageInspector" },
-];
-
-const hourlyTasks = [
-  { name: "distribuidorDeTarefas"},
-  { name: "currentStateInspector" },
-//  { name: "taskStateInspector"},
-  { name: "mediaTaskInspector" },
-//  { name: "reportTaskInspector" },
-];
 
 async function runTasks(tasks, label) {
   const results = await Promise.allSettled(
@@ -31,26 +18,27 @@ async function runTasks(tasks, label) {
   });
 }
 
-export function dailyMaintenance() {
-  log("[CRON] dailyMaintenance agendado para 03h15");
+export function tarefasDiarias() {
+  log("[CRON] tarefasDiarias agendadas para 03h15");
 
   cron.schedule("15 3 * * *", async () => {
-    log("[dailyMaintenance] Iniciando manutenção diária...");
+    log("[tarefasDiarias] Iniciando manutenção diária...");
 
-    try {
-      await dailyEvolution();
-    } catch (err) {
-      log("ERROR - [dailyMaintenance] Erro em dailyEvolution:", err);
-    }
+    // A evolução de estados é feita antes de rodar as demais tarefas, para
+    // garantir que as inspeções sejam feitas com dados mais atualizados
+    await runTasks([
+      { name: "evolucaoEstados" },
+      ], "tarefasDiarias");
+    await runTasks([
+      { name: "evolucaoPlantas" }
+      ], "tarefasDiarias");
 
-    await runTasks(dailyTasks, "dailyMaintenance");
-
-    log("[dailyMaintenance] Finalizada a manutenção diária.");
+    log("[tarefasDiarias] Finalizada a manutenção diária.");
   });
 }
 
-export function hourlyMaintenance() {
-  log("[CRON] hourlyMaintenance agendado para cada hora");
+export function tarefasHorarias() {
+  log("[CRON] tarefasHorarias agendadas para cada hora");
   
   cron.schedule("0 * * * *", async () => {
     cacheService.clearCache("variedades");
@@ -58,11 +46,15 @@ export function hourlyMaintenance() {
     cacheService.clearCache("canteiros");
     cacheService.clearCache("dispositivos");
 
-    log("[hourlyMaintenance] Iniciando manutenção horária...");
+    log("[tarefasHorarias] Iniciando manutenção horária...");
 
-    await runTasks(hourlyTasks, "hourlyMaintenance");
+    await runTasks([
+    { name: "inspetorEstados" },
+    { name: "inspetorTarefas" },
+    { name: "inspetorAtividades" },
+    ], "tarefasHorarias");
 
-    log("[hourlyMaintenance] Finalizada a manutenção horária.");
+    log("[tarefasHorarias] Finalizada a manutenção horária.");
   });
 }
 

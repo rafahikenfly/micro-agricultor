@@ -13,7 +13,7 @@ import { useCalendarioEngine } from "../CalendarioEngine";
 import { useCache } from "../../../hooks/useCache";
 import { useEffect, useState } from "react";
 import { eventosService } from "../../../services/historyService";
-import { tarefasService, necessidadesService } from "../../../services/crudService";
+import { tarefasService, atividadesService } from "../../../services/crudService";
 
   const VIEW_COMPONENTS = {
     agenda: CalendarioAgenda,
@@ -58,7 +58,7 @@ import { tarefasService, necessidadesService } from "../../../services/crudServi
       markLoaded();
     });
 
-    const unsubNecessidades = necessidadesService.subscribe((data) => {
+    const unsubAtividades = atividadesService.subscribe((data) => {
       setNecessidades(data);
       markLoaded();
     });
@@ -67,7 +67,7 @@ import { tarefasService, necessidadesService } from "../../../services/crudServi
     return () => {
       unsubEventos();
       unsubTarefas();
-      unsubNecessidades();
+      unsubAtividades();
     };
 
   }, []);

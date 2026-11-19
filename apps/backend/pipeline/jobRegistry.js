@@ -1,18 +1,18 @@
-import { currentStateInspector } from "../scheduler/currentStateInspector.js";
-import { evolucaoDiaria } from "../scheduler/evolucaoDiaria.js";
 import { mediaTaskInspector } from "../scheduler/mediaTaskInspector.js";
-import { plantStageInspector } from "../scheduler/plantStageInspector.js";
 import { reportTaskInspector } from "../scheduler/reportTaskInspector.js";
-import { taskStateInspector } from "../scheduler/taskStateInspector.js"
 
-import { distribuidorDeTarefas } from "../scheduler/distribuidorDeTarefas.js"
+import { inspetorEstados } from "../scheduler/inspetorEstados.js";
+import { inspetorTarefas } from "../scheduler/inspetorTarefas.js"
+import { evolucaoEstados } from "../scheduler/evolucaoEstados.js";
+import { evolucaoPlantas } from "../scheduler/evolucaoPlantas.js";
+import { inspetorAtividades } from "../scheduler/inspetorAtividades.js";
 
 export const jobRegistry = {
-  currentStateInspector,
   mediaTaskInspector,
-  taskStateInspector,
-  plantStageInspector,
   reportTaskInspector,
-  evolucaoDiaria,             // Evolui as características de todas as entidades que têm algum tipo de evolução temporal no estado
-  distribuidorDeTarefas,      // Analisa todas as tarefas pendentes e atribui um agente para elas
+  inspetorEstados,            // Inspeciona os estados atuais para registrar novas necessidades e tarefas
+  evolucaoEstados,            // Evolui as características de todas as entidades que têm algum tipo de evolução temporal no estado
+  inspetorTarefas,            // Analisa todas as tarefas pendentes e avalia o estado a partir das atividades associadas
+  inspetorAtividades,         // Avalia todas as atividades pendentes e atribui agentes, se possível
+  evolucaoPlantas,            // Evolui o estágio e outras características das plantas, a partir de seu estado atual
 };

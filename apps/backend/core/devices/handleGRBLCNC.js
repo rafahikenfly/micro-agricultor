@@ -1,6 +1,6 @@
-import { adquirirTarefa, concluirTarefa, entidadesAoAlcance, falharTarefa, ferramentaCapaz, MACRO, ORIGEM, } from "micro-agricultor";
+import { adquirirAtividade, adquirirTarefa, concluirAtividade, concluirTarefa, entidadesAoAlcance, falharAtividade, falharTarefa, ferramentaCapaz, MACRO, ORIGEM, } from "micro-agricultor";
 import { log } from "../logger/index.js";
-import { dispositivosService, tarefasService } from "../../services/crud.js";
+import { atividadesService, dispositivosService, tarefasService } from "../../services/crud.js";
 import { telemedir } from "micro-agricultor/application/entidades/telemedir.js";
 
 export async function handleGRBLCNC(topic, message, dispositivo) {
@@ -87,9 +87,16 @@ function handleMQTTComando(payload, dispositivo) {
     log(`[handleGRBLCNC] Comando do GRBLCNC ${dispositivo.id} recebido: ${payload.data}`);
 }
 
-
-
-async function moverGrblPara(filaGrbl, entidade = {}, tarefaId = "", eventos) {
+// =====
+// COMANDOS GRBL
+// =====
+function processarComando(template, variaveis) {
+    return template.replace(/\{([^}]+)\}/g, (match, chave) => {
+        // Se a variável existir no objeto, substitui; senão, mantém o original (ou vazio)
+        return variaveis.hasOwnProperty(chave) ? variaveis[chave] : match;
+    })
+};
+async function moverPara(filaGrbl, entidade = {}, atividadeId = "", eventos) {
     let eixosGCode = [];
 
     // Verifica cada eixo individualmente no objeto, diferenciando 0 de indefinido/nulo
@@ -115,31 +122,36 @@ async function moverGrblPara(filaGrbl, entidade = {}, tarefaId = "", eventos) {
     const coordenadasStr = eixosGCode.join(" ");
     const data = `G90 G0 ${coordenadasStr}`;
 
-    await filaGrbl.adicionar(tarefaId, data, false, {onError: eventos.onError});
+    await filaGrbl.adicionar(atividadeId, data, false, {onError: eventos.onError});
     return true;
-}
-function processarComando(template, variaveis) {
-    return template.replace(/\{([^}]+)\}/g, (match, chave) => {
-        // Se a variável existir no objeto, substitui; senão, mantém o original (ou vazio)
-        return variaveis.hasOwnProperty(chave) ? variaveis[chave] : match;
-    })
 };
-
-async function rodarMacro(filaGrbl, tarefaId, macroId, variaveis, eventos) {
+async function rodarMacro(filaGrbl, atividadeId, macroId, variaveis, eventos) {
     if (!macroId) return false;
     for (const code of MACRO[macroId].codeArray) {
         const comandoPronto = processarComando(code, variaveis);
         //console.log(`Fila-->${comandoPronto}`);
-        await filaGrbl.adicionar(tarefaId, comandoPronto, false, {onError: eventos.onError});
+        await filaGrbl.adicionar(atividadeId, comandoPronto, false, {onError: eventos.onError});
     }
+};
+async function pegarFerramenta(filaGrbl, idxTroca, atividadeId = "", eventos) {
+    const data = `PICK I${idxTroca}`;
+
+    await filaGrbl.adicionar(atividadeId, data, false, {onError: eventos.onError});
+    return true;
+}
+async function soltarFerramenta(filaGrbl, idxTroca, atividadeId = "", eventos) {
+    const data = `DROP I${idxTroca}`;
+
+    await filaGrbl.adicionar(atividadeId, data, false, {onError: eventos.onError});
+    return true;
 }
 
-async function incluirTarefaFila(filaGrbl, tarefa, entidades, indiceAtuador, eventos) {
-    await filaGrbl.adicionar("", `JOB $${tarefa.id}`, false, {onError: eventos.onError});
+async function incluirAtividadeFila(filaGrbl, atividade, entidades, ferramenta, eventos) {
+    await filaGrbl.adicionar("", `JOB $${atividade.id}`, false, {onError: eventos.onError});
 
     for (const ent of entidades) {
         const variaveis = {
-            indiceAtuador,
+            indiceAtuador: ferramenta.indiceFerramenta,
             xDim: ent.dimensao.x * 10,
             yDim: ent.dimensao.y * 10,
             zDim: ent.dimensao.z * 10,
@@ -148,95 +160,50 @@ async function incluirTarefaFila(filaGrbl, tarefa, entidades, indiceAtuador, eve
             zPos: ent.posicao.z * 10,
         };
         
-        await moverGrblPara(filaGrbl, ent, tarefa.id, {onError: eventos.onError});
-        await rodarMacro(filaGrbl, tarefa.id, tarefa.contexto.macroId, variaveis, {onError: eventos.onError});
+        if (ferramenta.usarTroca) await pegarFerramenta(filaGrbl, ferramenta.indiceTroca, atividade.id, {onError: eventos.onError})
+        if (ferramenta.usarMover) await moverPara(filaGrbl, ent, atividade.id, {onError: eventos.onError});
+        if (ferramenta.usarMacro) await rodarMacro(filaGrbl, atividade.id, atividade.contexto.macroId, variaveis, {onError: eventos.onError});
+        if (ferramenta.usarTroca) await soltarFerramenta(filaGrbl, ferramenta.indiceTroca, atividade.id, {onError: eventos.onError})
     }
-    await filaGrbl.adicionar(tarefa.id, `JOB |${tarefa.id}`, false, {onComplete: eventos.onComplete, onError: eventos.onError});
+    await filaGrbl.adicionar(atividade.id, `JOB |${atividade.id}`, false, {onComplete: eventos.onComplete, onError: eventos.onError});
 }
-function filtrarEntidadesAoAlcance(tarefa, cacheEntidades, dispositivo) {
-    //GrblCNC tem o alcance necessário
-    const entidades = [];
-    tarefa.contexto.entidadesId.forEach(entidadeId => {
-    const ent = cacheEntidades.map.get(entidadeId);
-        if (!ent || !ent.posicao) {
-            console.error(`Entidade ${entidadeId} não encontrada ou sem posição.`);
-            return;
-        }
-        // Calcula o alcance do dispositivo
-        const alcanceX = dispositivo.dimensao.x / 2;
-        const alcanceY = dispositivo.dimensao.y / 2;
-        const alcanceZ = dispositivo.dimensao.z;
-
-        // Verifica se a distância do centro do GRBLCNC até a entidade está dentro do alcance
-        const noAlcanceX = alcanceX > Math.abs(ent.posicao.x - dispositivo.posicao.x);
-        const noAlcanceY = alcanceY > Math.abs(ent.posicao.y - dispositivo.posicao.y);
-        const noAlcanceZ = alcanceZ > ent.posicao.z + ent.dimensao.z - dispositivo.posicao.z;
-        if (!noAlcanceX) {
-            console.error(`Entidade ${entidadeId} fora do alcance X do GRBL ${dispositivo.id}.`);
-            return;
-        }
-        if (!noAlcanceY) {
-            console.error(`Entidade ${entidadeId} fora do alcance Y do GRBL ${dispositivo.id}.`);
-            return;
-        }
-        if (!noAlcanceZ) {
-            console.error(`Entidade ${entidadeId} fora do alcance Z do GRBL ${dispositivo.id}.`);
-            return;
-        }        
-        console.log(`Entidade ${entidadeId} No alcance do GRBL ${dispositivo.id}. (${ent.posicao.x},${ent.posicao.y},${ent.posicao.z})`);
-        entidades.push(ent);
-    });
-    return entidades;
-}
-export async function adquirirTarefaGrbl({filaGrbl, tarefa, cache, eventos, timestamp}) {
+export async function adquirirAtividadeGrbl({filaGrbl, atividade, cache, eventos, timestamp}) {
     // Busca o índice da ferramenta correspondente no GrblCNC capaz de rodar a macro
-
-    const ferramenta = ferramentaCapaz({dispositivo: filaGrbl.dispositivo, tarefa});
+    const ferramenta = ferramentaCapaz({dispositivo: filaGrbl.dispositivo, atividade});
     if (!ferramenta) {
-        log(`[handleGRBLCNC] Nenhum atuador/sensor com macroId ${tarefa.contexto.macroId} encontrado no dispositivo.`);
+        log(`[handleGRBLCNC] Nenhum atuador/sensor capaz de realizar a atividade ${atividade.id} no dispositivo ${filaGrbl.dispositivo.id}.`);
         return false;
     }
-    log(`[handleGRBLCNC] Ferramenta ${ferramenta.nome} (${ferramenta.indiceFerramenta}) capaz de realizar a tarefa ${tarefa.id}`);
+    log(`[handleGRBLCNC] Ferramenta ${ferramenta.nome} (${ferramenta.indiceFerramenta}) capaz de realizar a tarefa ${atividade.id}`);
 
     // Busca as entidades que podem ser manejadas
-    const entidades = tarefa.contexto.entidadesId
-    .map(entidadeId => {
-        const ent = cache.map.get(entidadeId);
-        if (!ent || !ent.posicao) {
-            console.error(`Entidade ${entidadeId} não encontrada ou sem posição.`);
-            return null; // Marca como inválido para remover depois
-        }
-        return ent;
-    })
-    .filter(Boolean);
-    const entidadesAoAlcance = entidadesAoAlcance({dispositivo: filaGrbl.dispositivo, entidades});
+    const entidade = cache.map.get(atividade.entidadesId);
+    const entidadesAoAlcance = entidadesAoAlcance({dispositivo: filaGrbl.dispositivo, entidades: [entidade]});
     if (!entidadesAoAlcance.length) {
-        log(`[handleGRBLCNC] Tarefa ${tarefa.id} não tem nenhuma entidade no alcance do GRBL ${filaGrbl.dispositivo.id}.`);
+        log(`[handleGRBLCNC] Entidade da ${atividade.id} fora do alcance do GRBL ${filaGrbl.dispositivo.id}.`);
         return;
     }
 
     // Adquire a tarefa
-    const prazoExpiracao = 300000; // 5 minutos
-    const tarefaAdquirida = adquirirTarefa({
-        tarefa,
+    const atividadeAdquirida = adquirirAtividade({
+        atividade: atividade,
         agente: {tipo: "GRBL", id: filaGrbl.dispositivo.id},
         timestamp,
-        prazoExpiracao,
     });
-    if (!tarefaAdquirida){
-        log(`[handleGRBLCNC] Falha na aquisição da ${tarefa.id} pelo GRBL ${filaGrbl.dispositivo.id}.`);
+    if (!atividadeAdquirida){
+        log(`[handleGRBLCNC] Falha na aquisição da atividade ${atividade.id} pelo dispositivo ${filaGrbl.dispositivo.id}.`);
         return;
     }
-    tarefasService.update(tarefasService.getRefById(tarefa.id),tarefaAdquirida, {nome: "BACKEND", uid:"adquirirTarefa"})
-    log(`[handleGRBLCNC] Tarefa adquirida no Firebase: ${tarefa.id}`);
+    atividadesService.update(atividadesService.getRefById(atividade.id), atividadeAdquirida, {nome: "BACKEND", uid:"adquirirAtividade"})
+    log(`[handleGRBLCNC] Atividade adquirida no Firebase: ${atividade.id}`);
 
-    await incluirTarefaFila(filaGrbl, tarefa, entidades, indiceAtuador, eventos)
+    await incluirAtividadeFila(filaGrbl, atividade, [entidade], ferramenta.indiceFerramenta, eventos)
 }
-export async function liberarTarefaGrbl({tarefa, erro}) {
+export async function liberarAtividadeGrbl({atividade, dispositivo, erro}) {
     const timestamp = Date.now()
-    let tarefaLiberada = {}
-    if (erro) tarefaLiberada = falharTarefa({tarefa, erro, timestamp});
-    else tarefaLiberada = concluirTarefa({tarefa, timestamp});    
-    tarefasService.update(tarefasService.getRefById(tarefa.id),tarefaLiberada, {nome: "BACKEND", uid:"liberarTarefa"})
-    log(`[handleGRBLCNC] Tarefa liberada no Firebase: ${tarefa.id}`);
+    let atividadeLiberada = {}
+    if (erro) atividadeLiberada = falharAtividade({atividade, agente: dispositivo, erro, timestamp});
+    else atividadeLiberada = concluirAtividade({atividade, agente: dispositivo, timestamp});    
+    atividadesService.update(atividadesService.getRefById(atividade.id),atividadeLiberada, {nome: "BACKEND", uid:"liberarTarefa"})
+    log(`[handleGRBLCNC] Atividade ${atividade.id} liberada no Firebase.`);
 }

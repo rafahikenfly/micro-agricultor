@@ -81,7 +81,7 @@ export default function Solicitar ({}) {
             <StandardInput label="Início" width="120px">
               <Form.Control
                 type="datetime-local"
-                value={toDateTimeLocal(new Date(form.inicio))}
+                value={toDateTimeLocal(form.inicio)}
                 onChange={(e)=> setForm({...form, inicio: new Date(e.target.value).getTime()})}
               />
             </StandardInput>
@@ -90,7 +90,7 @@ export default function Solicitar ({}) {
             <StandardInput label="Fim" width="120px">
               <Form.Control
                 type="datetime-local"
-                value={toDateTimeLocal(new Date(form.fim))}
+                value={toDateTimeLocal(form.fim)}
                 onChange={(e)=> setForm({...form, fim: new Date(e.target.value).getTime()})}
               />
             </StandardInput>

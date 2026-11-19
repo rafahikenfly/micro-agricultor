@@ -1,4 +1,4 @@
-import { atenderNecessidade, atualizarEstadoPlanta, criarEvento, getNecessidadeKey, manejarCanteiro, manejarPlanta } from "../../domain/index.js";
+import { concluirAtividade, criarEvento, getAtividadeKey, manejarCanteiro, manejarPlanta } from "../../domain/index.js";
 import { EVENTO, ORIGEM, ENTIDADE } from "../../types/index.js";
 import { aplicarRegraPorBatch } from "../index.js";
 
@@ -134,7 +134,7 @@ export async function manejar({
           continue;
         case "caracteristica":
           // Recupera a necessidade, se existente
-          const necessidadeId = getNecessidadeKey({
+          const necessidadeId = getAtividadeKey({
             entidadeId: entidade.id,
             caracteristicaId: resultadoId,
             tipoEventoId: EVENTO.MANEJO.id,
@@ -150,7 +150,7 @@ export async function manejar({
           }
     
           // Atualiza a necessidade
-          const necessidadeAtualizada = atenderNecessidade({
+          const necessidadeAtualizada = concluirAtividade({
             necessidade,
             agente: { uid: user.uid, tipo: ORIGEM.USER.id },
             timestamp

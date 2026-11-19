@@ -1,4 +1,6 @@
-export const toDateTimeLocal = (date) => {
+export const toDateTimeLocal = (timestamp) => {
+  if (!timestamp) return "";
+  const date = new Date (timestamp);
   const pad = (n) => String(n).padStart(2, "0");
 
   return (

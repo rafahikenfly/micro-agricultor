@@ -10,7 +10,7 @@ import { eventosService, mutacoesService } from "../../../services/historyServic
 
 export default function MapaCanteiro ({canteiro, svgRef, gRef, drag, dragStart, dragMove, centerOn, focusOn, onContextMenu}) {
   const { user } = useAuth();
-  const { selection, activeTool, toolSetup, previewSetup, setMapDrag, setShowModal, setMapPreviewActive } = useMapaEngine();
+  const { selection, activeTool, toolSetup, previewSetup, setMapDrag, setShowModal, setMapPreviewActive, setShowContextMenu } = useMapaEngine();
   const key = `${ENTIDADE.canteiro.id}:${canteiro.id}`;
   const selecionado = selection.isSelected(key);
   const primaria = selection.isPrimary(key);
@@ -89,8 +89,10 @@ export default function MapaCanteiro ({canteiro, svgRef, gRef, drag, dragStart, 
     <SVGEntidade
       entidade={canteiro}
       style={style}
-      eventos={{onClick: (evt) => {
+      eventos={{
+        onClick: (evt) => {
           evt.stopPropagation();
+          setShowContextMenu(false);
           // Prioridade de pointerTool
           if (activeTool === "plantar") {
             const cursorMap = getMouseInMapSpace(svgRef.current, gRef.current, evt.clientX, evt.clientY)
@@ -129,10 +131,11 @@ export default function MapaCanteiro ({canteiro, svgRef, gRef, drag, dragStart, 
             selection.selectSingle(key);
           }
         },
-        onMouseDown: (evt) => handleStartDrag(evt),
+        onMouseDown: (evt) => {setShowContextMenu(false); handleStartDrag(evt)},
         onMouseMove: (evt) => handleMouseMove(evt),
         onDoubleClick: (evt) => { 
           evt.stopPropagation();
+          setShowContextMenu(false);
           focusOn(canteiro);
         },
         onContextMenu: (evt) => {

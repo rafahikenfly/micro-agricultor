@@ -1,16 +1,12 @@
-import { useEffect, useState, useRef } from "react";
-import { StandardInput } from "../../../utils/formUtils";
+import { useEffect, useState } from "react";
 import { Button, Form } from "react-bootstrap";
 import { useAuth } from "../../../services/auth/authContext";
-import { ISOToReadableString, toDateTimeLocal } from "../../../utils/dateUtils";
-import { criarTarefaParaDispositivo, DISPOSITIVO, ENTIDADE, VARIANTE } from "micro-agricultor";
+import { criarAtividadeParaDispositivo, DISPOSITIVO, ENTIDADE, VARIANTE } from "micro-agricultor";
 import { useCache } from "../../../hooks/useCache";
 import { useToast } from "../../../services/toast/toastProvider";
-import { resolvePrimarySelection, resolveSelection } from "../../../utils/catalogUtils";
-import { pluralizar } from "../../../utils/uiUtils";
+import { resolvePrimarySelection } from "../../../utils/catalogUtils";
 import { useMapaEngine } from "../MapaEngine";
-import Loading from "../../../components/Loading";
-import { tarefasService } from "../../../services/crudService";
+import { atividadesService } from "../../../services/crudService";
 
 export default function PainelOperar({ show }) {
 
@@ -38,8 +34,8 @@ export default function PainelOperar({ show }) {
   if (!show) return null;
 
   const enviarComando = async (comando) => {
-    const tarefa = criarTarefaParaDispositivo({dispositivo, comando});
-    await tarefasService.create(tarefa, user);
+    const atividade = criarAtividadeParaDispositivo({dispositivo, comando});
+    await atividadesService.create(atividade, user);
     toastMessage({
       body: `Comando enviado com sucesso para ${dispositivo.nome}`,
       variant: "success",

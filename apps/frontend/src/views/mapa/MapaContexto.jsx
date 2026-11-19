@@ -17,6 +17,7 @@ export const ACOES_MAPA = {
 
   MODAL_SHOW: "MODAL_SHOW",
   PAINEL_SHOW: "PAINEL_SHOW",
+  CONTEXTMENU_SHOW: "CONTEXTMENU_SHOW",
 
   FILTER_SET: "FILTER_SET",
   FILTER_RESET: "FILTER_RESET",
@@ -66,6 +67,7 @@ const estadoInicialMapa = {
   show: {
     modal: null,
     painel: false,
+    contextMenu: false,
   },
   filter: {
     planta: {},
@@ -172,6 +174,14 @@ function reducerMapa(state, action) {
       show: {
         ...state.show,
         painel: action.payload,
+      }
+  };
+  case ACOES_MAPA.CONTEXTMENU_SHOW:
+    return {
+      ...state,
+      show: {
+        ...state.show,
+        contextMenu: action.payload,
       }
   };
   case ACOES_MAPA.FILTER_SET:

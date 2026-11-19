@@ -31,8 +31,8 @@ export const tarefasService = createCRUDService(firebaseAdapter, {
   useArchive: true,
 });
 
-export const necessidadesService = createCRUDService(firebaseAdapter, {
-  collection: "necessidades",
+export const atividadesService = createCRUDService(firebaseAdapter, {
+  collection: "atividades",
   softDelete: true,
   useArchive: true,
 })

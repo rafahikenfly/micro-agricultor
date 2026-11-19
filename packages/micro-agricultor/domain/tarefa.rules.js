@@ -20,19 +20,17 @@ const tarefaPadrao = {
   //dados
   nome: "Nova Tarefa",
   descrição: "",
-  estado: ESTADO_TAREFA.PENDENTE.id,     // default seguro
+  estado: ESTADO_TAREFA.PENDENTE.id,
   aparencia: aparenciaPadrao,
   contexto: {
     tipoEntidadeId: "",   // ENTIDADE
     entidadesId: [],      // string [ entidadeId ]
     caracteristicaId: "", // Catalogo Características
     tipoEventoId: "",     // EVENTO_TYPES
-    // macroId: ""           // Usado na automação
-    // comando: ""           // Usado na automação
   },
   planejamento: {
     prioridade: 0,
-    venceEm: 0,
+    venceEm: null,
     recorrencia: {
       tarefaOrigemId: null,
       tipoRecorrenciaId: RECORRENCIA.NENHUMA.id,    // default seguro
@@ -42,28 +40,10 @@ const tarefaPadrao = {
       execucoes: 0,
     },
   },
-  execucao:
-  {
-    adquiridaEm: 0,
-    adquiridaAte: 0,
-  //  iniciadoEm: 0,
-  //  finalizadoEm: 0,
-    tentativas: 0,
-    ultimoErro: "",
-    maxTentativas: 3,
-    agente: {
-      tipo: "",
-      id: "",
-    },
-  },
   resolucao:
   {
     tipoResolucaoId: "",
     resolvidoEm: "",
-  //  agente: {
-  //    tipo: "",
-  //    id: "",
-  //  },
   }
 }
 
@@ -84,33 +64,6 @@ export const criarTarefa = ({ contexto, planejamento, resolucao, execucao, dados
 
   const valid = validarTarefa(novaTarefa);
   return valid;
-}
-export const podeAdquirirTarefa = ({tarefa, timestamp}) => {
-  if (!tarefa) {console.error("Nenhuma tarefa!"); return false;}
-  if (tarefa.estado === ESTADO_TAREFA.PROCESSANDO.id) return false;
-  if (tarefa.estado === ESTADO_TAREFA.FEITO.id)  return false;
-  if (tarefa.estado === ESTADO_TAREFA.PENDENTE.id) {
-    if (timestamp < tarefa.execucao.adquiridaAte)  return false;
-  };
-  if (tarefa.estado === ESTADO_TAREFA.ERRO.id) {
-      if (tarefa.execucao.tentativas > tarefa.execucao.maxTentativas) return false;
-  }
-
-  return true;
-}
-export const adquirirTarefa = ({tarefa, agente, timestamp, prazoExpiracao = 3000}) => {
-  if (!podeAdquirirTarefa({tarefa, timestamp})) return false;
-  return {
-    ...tarefa,
-    estado: ESTADO_TAREFA.PROCESSANDO.id,
-    execucao: {
-      ...tarefa.execucao,
-      adquiridaEm: timestamp,
-      adquiridaAte: timestamp + prazoExpiracao,
-      tentativas: (tarefa.execucao?.tentativas ?? 0) + 1,
-      agente,
-    }
-  };
 }
 export const falharTarefa = ({tarefa, erro, timestamp}) => {
   return {
@@ -153,7 +106,6 @@ export const resolverTarefa = ({tarefa, tipoResolucaoId, agente, timestamp}) => 
   }
 
   const novaTarefa = resolverRecorrencia({ tarefa, timestamp })
-
   return { tarefaResolvida, novaTarefa }
 }
 

@@ -1,9 +1,7 @@
-import { ENTIDADE, EVENTO, MOTIVO, RECORRENCIA } from "../types/index.js";
-import { atualizarEstadoEntidade, evoluirEntidade, manejarEntidade, monitorarEntidade, movimentarEntidade, redimensionarEntidade } from "./entidade.rules.js";
-import { getNecessidadeKey } from "./necessidade.rules.js";
+import { ENTIDADE, EVENTO, MOTIVO } from "../types/index.js";
+import { atualizarEstadoEntidade, evoluirEntidade, filtrarPendencias, manejarEntidade, monitorarEntidade, movimentarEntidade, redimensionarEntidade } from "./entidade.rules.js";
 import { getRegrasPlanta } from "./planta.rules.js";
 import { mergeComValidacao } from "./rulesUtils.js";
-import { criarTarefa } from "./tarefa.rules.js";
 
 // =====
 // CONSTANTES E VALIDAÇÃO
@@ -259,89 +257,26 @@ export function getPendenciasCanteiro({canteiro, mapaRegras}) {
   return pendencias;
 }
 // ** UNDER REVIEW **
-export const getNecessidadesCanteiro = ({
+export const getAtividadesCanteiro = ({
   canteiro,
   plantas,
   timestamp,
   contexto, // {mapaTarefas}
-  mapaNecessidades,
+  mapaAtividades,
   mapaVariedades,
   mapaCaracteristicas }) => {
-  const entidadeId = canteiro.id
-  const entidadeNome = canteiro.nome
-  
   // Obtem as pendências (necessidades candidatas)
-  const plantasArr = plantas.filter((p)=> p.canteiroId === entidadeId)
+  const plantasArr = plantas.filter((p)=> p.canteiroId === canteiro.id)
   const mapaRegras = getRegrasCanteiro({plantas: plantasArr, mapaVariedades})
   const pendencias = getPendenciasCanteiro({canteiro, mapaRegras});
-  const necessidades = [];
 
-  // TODO: Todo o resto desta função é compartilhado entre planta e canteiro
-  // Verifica cada pendência, para saber se a necessidade já está ativa
-  // As pendências com necessidade ativa não geram tarefas
-  for (const pendencia of pendencias) {
-    const caracteristicaId = pendencia.caracteristicaId
-    const necessidadeId = getNecessidadeKey({
-      entidadeId,
-      caracteristicaId,
-      tipoEventoId: pendencia.tipoEventoId
-    });
-    const ativa = mapaNecessidades.get(necessidadeId)?.ativo;
-    if (ativa) continue;
-
-    // Se houver contexto, atualiza o mapa de tarefas do contexto
-    // Se o contexto já tiver tarefa para a característica, adiciona a entidade
-    // se não tiver tarefa para a caractertística, cria a tarefa
-    if (contexto?.mapaTarefas) {
-      const tarefa = contexto.mapaTarefas[caracteristicaId];
-      if (tarefa) {
-        if (!tarefa.contexto.entidadesId.includes(entidadeId)) {
-          tarefa.descricao += `, ${entidadeNome}`;
-          tarefa.contexto.entidadesId.push(entidadeId);
-        }
-      }
-      else {
-        // Monta contexto da tarefa
-        const caracteristica = mapaCaracteristicas.get(caracteristicaId);
-        const contextoTarefa = {
-          tipoEventoId: pendencia.tipoEventoId,
-          tipoEntidadeId: pendencia.tipoEntidadeId,
-          caracteristicaId: pendencia.caracteristicaId,
-          entidadesId: [entidadeId],
-        };
-        // Monta dados da tarefa
-        let acao = EVENTO[pendencia.tipoEventoId]?.acao ?? "-"
-        const dados = {
-          nome: `${acao} ${caracteristica.nome}`,
-          descricao: `${caracteristica.descricao} Plantas: ${entidadeNome}`
-        }
-        contexto.mapaTarefas[caracteristicaId] = criarTarefa({
-          contexto: contextoTarefa,
-          planejamento: {
-            recorrencia: RECORRENCIA.NENHUMA.id,
-            vencimento: timestamp,
-            prioridade: 1
-          },
-          dados,
-        })
-      }
-    }
-
-    // Monta a necessidade //TODO criarNecessidade em necessidades.rules
-    const necessidadeDesvinculada = {
-      ativo: true,  
-      entidadeId,
-      caracteristicaId,
-      tipoEventoId: pendencia.tipoEventoId,
-      estadoAtual: pendencia.estadoAtual ?? {},
-      motivo: pendencia.motivo,
-    }
-
-    //Armazena no returnArr
-    necessidades.push(necessidadeDesvinculada)
-
-    //Atualiza o mapa local para evitar duplicação
-    mapaNecessidades.set(necessidadeId, necessidadeDesvinculada);
-  };
-  return necessidades
+  // Filtra as pendências
+  return filtrarPendencias({
+    entidade: canteiro,
+    pendencias,
+    mapaAtividades,
+    mapaTarefas: contexto.mapaTarefas,
+    mapaCaracteristicas,
+    timestamp
+  })
 }

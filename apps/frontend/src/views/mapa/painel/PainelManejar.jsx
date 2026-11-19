@@ -8,7 +8,7 @@ import { useCache } from "../../../hooks/useCache";
 import { useToast } from "../../../services/toast/toastProvider";
 import { resolvePrimarySelection, resolveSelection } from "../../../utils/catalogUtils";
 import { pluralizar } from "../../../utils/uiUtils";
-import { necessidadesService, entidadesService } from "../../../services/crudService";
+import { entidadesService, atividadesService } from "../../../services/crudService";
 import { batchService } from "../../../services/batchService";
 import { eventosService, mutacoesService } from "../../../services/historyService";
 import { useMapaEngine } from "../MapaEngine";
@@ -23,7 +23,7 @@ export default function PainelManejar({selection }) {
   const { cacheManejos, cacheEntidades, reading } = useCache(["manejos", "entidades"])
 
   const [primaryType, setPrimaryType] = useState(selection.primaryType());
-  const [stringTimestamp, setStringTimestamp] = useState(toDateTimeLocal(new Date()));
+  const [stringTimestamp, setStringTimestamp] = useState(toDateTimeLocal(new Date().getTime()));
   const [manejoSelecionado, setManejoSelecionado] = useState({})
 
   const [writing, setWriting] = useState(false);
@@ -95,7 +95,7 @@ export default function PainelManejar({selection }) {
           eventos: eventosService,
           entidade: entidadesService(primaryType),
           mutacoes: mutacoesService,
-          necessidades: necessidadesService,
+          necessidades: atividadesService,
         }
       })
 

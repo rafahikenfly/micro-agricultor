@@ -1,8 +1,9 @@
 import { EFEITO } from "../types/EFEITOS.js";
 import { EVENTO } from "../types/EVENTO.js";
+import { MOTIVO } from "../types/MOTIVO.js";
+import { atribuirAtividade, criarAtividade, getAtividadeKey } from "./atividade.rules.js";
 import { movimentarEntidade, redimensionarEntidade } from "./entidade.rules.js";
 import { mergeComValidacao } from "./rulesUtils.js";
-import { criarTarefa } from "./tarefa.rules.js";
 
 const aparenciaPadrao = {
     fundo: "#900c8b",
@@ -71,67 +72,62 @@ export function redimensionarDispositivo({entidade, dimensao, posicao}) {
 
 
 
-export function criarContextoDispositivo({dispositivo, tipoAlvo, entidadesId, user, servicesMap={}, onHide=()=>{}}) {
+export function criarContextoDispositivo({dispositivo, tipoEntidadeId, entidadeId, user, services={}, onHide=()=>{}}) {
   const acoesContexto = [];
   (dispositivo.ferramentas ?? [])
     .filter((ferr) => ferr.usarMenuContexto)
-    .filter((ferr) => ferr.aplicavel[tipoAlvo])
+    .filter((ferr) => ferr.aplicavel[tipoEntidadeId])
     .forEach((ferramenta)=> {
       acoesContexto.push({
         label: ferramenta.nomeAcao,
         onClick: () => {
-          const tarefa = criarTarefaParaDispositivo({dispositivo, ferramenta, entidadesId})
-          servicesMap.tarefa.create(tarefa, user);
+          const atividade = criarAtividadeParaDispositivo({
+            dispositivo,
+            ferramenta,
+            tipoEntidadeId,
+            entidadeId
+          })
+          const ref = services.atividades.getRefById(getAtividadeKey({...atividade}));
+          services.atividades.upsert(ref, atividade, user);
           onHide();
         },
       });
     });
   return acoesContexto
 }
-
-export function criarTarefaParaDispositivo ({dispositivo, ferramenta, entidadesId = [], comando}) {
-  const usandoComandoDireto = Boolean(comando);
-
-  const contexto = usandoComandoDireto
-    ? {
-        tipoEventoId: EVENTO.COMANDO_DIRETO.id,
-        comando,
-      }
-    : {
-        caracteristicaId: ferramenta.caracteristicaId,
-        entidadesId,
-        tipoEntidadeId: ferramenta.tipoEntidadeId,
-        tipoEventoId: ferramenta.tipoEventoId,
-      };
-
-  const nome = usandoComandoDireto
-    ? `Executar comando em ${dispositivo.nome}.`
-    : `${ferramenta.nomeAcao} com ${dispositivo.nome}.`;
-
-  const descricao = usandoComandoDireto
-    ? `Executar comando ${comando} diretamente no dispositivo ${dispositivo.nome}.`
-    : `${ferramenta.nomeAcao} em ${entidadesId.length} entidades, usando ${ferramenta.nome} (${ferramenta.indiceFerramenta}) de ${dispositivo.nome}.`;
-
-  return criarTarefa({
-    dados: { nome },
-    descricao,
-    contexto,
-    execucao: {
-      agente: {
-        id: dispositivo.id,
-        tipo: dispositivo.tipo,
-      },
-    },
+export function criarAtividadeParaDispositivo ({dispositivo, ferramenta, tipoEntidadeId, entidadeId, comando}) {
+  const atividade = criarAtividade({
+    entidadeId,
+    tipoEntidadeId,
+    motivoId: MOTIVO.MANUAL.id,
   });
+  if (ferramenta) {
+    atividade.caracteristicaId = ferramenta.caracteristicaId;
+    atividade.tipoEventoId = ferramenta.tipoEventoId;
+    atividade.execucao.macroId = ferramenta.macroId;
+  }
+  if (comando) {
+    atividade.execucao.comando = comando;
+    atividade.tipoEventoId = EVENTO.COMANDO_DIRETO.id;
+    atividade.execucao.maxTentativas = 1;
+  }
+
+  return atribuirAtividade({
+    atividade,
+    agente: {
+      id: dispositivo.id,
+      tipo: dispositivo.tipo,
+    },
+  })
 }
 
-export function ferramentaCapaz({dispositivo, tarefa}) {
+export function ferramentaCapaz({dispositivo, atividade}) {
   return ferr = dispositivo.ferramentas.find(
     ferr => {
-      ferr.ativo &&                                               // Ferramenta ativa
-      ferr.tipoEventoId === tarefa.contexto.tipoEventoId &&       // Adequada ao tipo de evento
-      ferr.aplicavel[tarefa.contexto.tipoEntidadeId] &&           // Aplicável ao tipo de entidade
-      ferr.caracteristicaId === tarefa.contexto.caracteristicaId  // Aplicável à característica alvo
+      ferr.ativo &&                                        // Ferramenta ativa
+      ferr.tipoEventoId === atividade.tipoEventoId &&      // Adequada ao tipo de evento
+      ferr.aplicavel[atividade.tipoEntidadeId] &&          // Aplicável ao tipo de entidade
+      ferr.caracteristicaId === atividade.caracteristicaId // Aplicável à característica alvo
     }
   )
 }

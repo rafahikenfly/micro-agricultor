@@ -11,7 +11,7 @@ export default function TarefaResolucaoTab({ formResolucao, setFormResolucao }) 
       <StandardInput label="Resolvido em">
         <Form.Control
           type="datetime-local"
-          value={toDateTimeLocal(new Date(formResolucao.resolvidoEm))}
+          value={toDateTimeLocal(formResolucao.resolvidoEm)}
           onChange={(e) => setFormResolucao({  ...formResolucao, resolvidoEm: new Date(e.target.value).getTime()}) }
         />
       </StandardInput>

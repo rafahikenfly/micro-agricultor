@@ -38,10 +38,10 @@ export const cacheService = {
       crud.variedadesService,
       [{ field: "isDeleted", op: "==", value: false }],
     ),
-  getNecessidades: async () =>
+  getAtividades: async () =>
     await cache.get(
-      "necessidades",
-      crud.necessidadesService,
+      "atividades",
+      crud.atividadesService,
       [{ field: "isDeleted", op: "==", value: false }],
     ),
   getDispositivos: async () =>

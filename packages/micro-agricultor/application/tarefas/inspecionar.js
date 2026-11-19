@@ -12,7 +12,7 @@ export async function inspecionar({
   // Validações
   // ======
   if (!tarefas?.length) {
-    throw new Error("Nenhuma tarefa para inspeção.");
+    console.warn("Nenhuma tarefa para inspeção.");
   }
   const batch = services.batch;
   console.log(`Inspecionando ${tarefas.length} tarefa(s)...`);

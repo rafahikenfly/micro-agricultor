@@ -66,8 +66,8 @@ export const MidiaContextoTab = ({formContexto, setFormContexto }) => {
       <StandardInput label="Data/hora" width="120px">
         <Form.Control
           type="datetime-local"
-          value={toDateTimeLocal(new Date(formContexto.timestamp))}
-          onChange={(e)=> setFormContexto({...formContexto, timestamp:new Date(e.target.value).getTime()})}
+          value={toDateTimeLocal(formContexto.timestamp)}
+          onChange={(e)=> setFormContexto({...formContexto, timestamp: new Date(e.target.value).getTime()})}
         />
       </StandardInput>
     </StandardCard>

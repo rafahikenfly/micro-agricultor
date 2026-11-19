@@ -1,5 +1,7 @@
-import { EFEITO, } from "../types/index.js";
+import { EFEITO, ENTIDADE, EVENTO, } from "../types/index.js";
+import { criarAtividade, ESTADO_ATIVIDADE, getAtividadeKey, vincularAtividade } from "./atividade.rules.js";
 import { calcularConfiancaPorTempoTotal, clamp, estimarDiasDaInformacao } from "./rulesUtils.js";
+import { criarTarefa } from "./tarefa.rules.js";
 
 /**
  * Regra de evolução das características das entidades, aplicando obsolescência
@@ -426,24 +428,79 @@ export function atualizarEstadoEntidade ({entidade, estado}) {
   return { entidade: entidadeAtualizada, before, after, operacao: "UPDATE" }
 }
 
+export function filtrarPendencias ({entidade, pendencias, mapaAtividades, mapaTarefas = {}, mapaCaracteristicas, timestamp}) {
+  const atividades = [];
+  // Verifica cada pendência, para saber se a necessidade já está ativa
+  // As pendências com atividade pendenten não geram tarefas/novas atividades
+  for (const pendencia of pendencias) {
+    const caracteristicaId = pendencia.caracteristicaId
+    const atividadeId = getAtividadeKey({
+      entidadeId: entidade.id,
+      tipoEventoId: pendencia.tipoEventoId,
+      caracteristicaId,
+    });
+    const existeAtividadePendente = mapaAtividades.get(atividadeId)?.estado === ESTADO_ATIVIDADE.PENDENTE.id;
+    if (existeAtividadePendente) continue;
 
+    const tarefa = mapaTarefas[caracteristicaId];
+    // Se já existir uma tarefa no mapa para a característica
+    // adiciona a entidade à entidade
+    if (tarefa) {
+      if (!tarefa.contexto.entidadesId.includes(entidade.id)) {
+        tarefa.descricao += `, ${entidade.nome}`;
+        tarefa.contexto.entidadesId.push(entidade.id);
+      }
+    }
+    // Se não existir a tarefa para a caractertística, cria a tarefa
+    else {
+      // Monta contexto da tarefa
+      const caracteristica = mapaCaracteristicas.get(caracteristicaId);
+      const contextoTarefa = {
+        tipoEventoId: pendencia.tipoEventoId,
+        tipoEntidadeId: pendencia.tipoEntidadeId,
+        caracteristicaId: pendencia.caracteristicaId,
+        entidadesId: [entidade.id],
+      };
+      // Monta dados da tarefa
+      let rotuloAcao = EVENTO[pendencia.tipoEventoId]?.acao ?? "-"
+      const dados = {
+        nome: `${rotuloAcao} ${caracteristica.nome}`,
+        descricao: `${caracteristica.descricao} Entidades: ${entidade.nome}`
+      }
+      contexto.mapaTarefas[caracteristicaId] = criarTarefa({
+        contexto: contextoTarefa,
+        planejamento: {
+          recorrencia: RECORRENCIA.NENHUMA.id,
+          vencimento: timestamp,
+          prioridade: 1
+        },
+        dados,
+      })
+    }
 
+    // Monta a atividade ainda desvinculada
+    const atividade = criarAtividade({
+      ativo: true,  
+      entidadeId: entidade.id,
+      caracteristicaId,
+      tipoEventoId: pendencia.tipoEventoId,
+      estadoAtual: pendencia.estadoAtual ?? {},
+      motivo: pendencia.motivo,
+    })
+    // Se há tarefa, vincula a atividade à tarefa
+    if (tarefa) vincularAtividade({
+      atividadeDesvinculada,
+      vinculo: {
+        tipo: ENTIDADE.tarefa.id,
+        id: tarefa.id,
+      }
+    })
 
-// DEPRECATED
-export function sanitizarPosDim ({entidade}) {
-  const round = (v) => (typeof v === "number" ? Math.round(v) : v);
+    //Armazena no returnArr
+    atividades.push(atividade)
 
-  if (entidade.posicao) {
-    entidade.posicao.x = round(entidade.posicao.x);
-    entidade.posicao.y = round(entidade.posicao.y);
-    entidade.posicao.z = round(entidade.posicao.z);
-  }
-
-  if (entidade.dimensao) {
-    entidade.dimensao.x = round(entidade.dimensao.x);
-    entidade.dimensao.y = round(entidade.dimensao.y);
-    entidade.dimensao.z = round(entidade.dimensao.z);
-  }
-
-  return entidade
+    //Atualiza o mapa local para evitar duplicação
+    if (mapaAtividades) mapaAtividades.set(atividadeId, atividade);
+  };
+  return atividades
 }

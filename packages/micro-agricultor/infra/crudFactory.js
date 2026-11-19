@@ -85,6 +85,7 @@ export function createCRUDService(adapter, config) {
     ) {
       return adapter.set(docRef, {
         ...data,
+        id: data.id || docRef.id,
         createdAt: adapter.now(),
         createdBy: { nome: user.nome, uid: user.uid },
         updatedAt: adapter.now(),

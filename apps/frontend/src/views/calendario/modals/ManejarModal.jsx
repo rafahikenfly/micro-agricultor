@@ -7,7 +7,7 @@ import { useToast } from "../../../services/toast/toastProvider";
 import { useAuth } from "../../../services/auth/authContext";
 import { useCalendarioEngine } from "../CalendarioEngine";
 import { eventosService, mutacoesService } from "../../../services/historyService";
-import { necessidadesService, entidadesService } from "../../../services/crudService";
+import { entidadesService, atividadesService } from "../../../services/crudService";
 
 import { ENTIDADE } from "micro-agricultor";
 import { useCache } from "../../../hooks/useCache";
@@ -28,7 +28,7 @@ export const ManejarModal = ({show, data, onClose }) => {
   const engine = useCalendarioEngine();
   
 
-  const [stringTimestamp, setStringTimestamp] = useState(toDateTimeLocal(new Date()));
+  const [stringTimestamp, setStringTimestamp] = useState(toDateTimeLocal(new Date().getTime()));
 
   const [form, setForm] = useState({})
   
@@ -116,7 +116,7 @@ export const ManejarModal = ({show, data, onClose }) => {
           eventos: eventosService,
           entidade: entidadesService(data.contexto.tipoEntidadeId),
           historicoEfeitos: mutacoesService,
-          necessidades: necessidadesService,
+          necessidades: atividadesService,
         }
       })
       //Conclui a tarefa

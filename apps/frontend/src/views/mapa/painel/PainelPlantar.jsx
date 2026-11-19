@@ -23,7 +23,7 @@ export default function PainelPlantar({ data = {}, onClose, onConfirm, onCancel 
   const [colunas, setColunas] = useState(previewSetup.layout?.colunas ?? 1);
   const [espacamentoColuna, setEspacamentoColuna] = useState(previewSetup.layout?.espacamentoColuna ?? 30); // cm
   const [espacamentoLinha, setEspacamentoLinha] = useState(previewSetup.layout?.espacamentoLinha ?? 30); // cm
-  const [stringTimestamp, setStringTimestamp] = useState(toDateTimeLocal(new Date()));
+  const [stringTimestamp, setStringTimestamp] = useState(toDateTimeLocal(new Date().getTime()));
   const [grid, setGrid] = useState(1);
   
   /* ============== SELECAO DE VARIEDADE/TECNICA UNICA ============== */

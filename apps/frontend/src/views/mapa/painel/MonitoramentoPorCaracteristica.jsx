@@ -3,7 +3,7 @@ import { Form, Button, } from "react-bootstrap";
 import { useAuth } from "../../../services/auth/authContext";
 import Loading from "../../../components/Loading";
 import { monitorar, VARIANTE } from "micro-agricultor";
-import { necessidadesService, entidadesService } from "../../../services/crudService";
+import { entidadesService, atividadesService } from "../../../services/crudService";
 import { eventosService, mutacoesService } from "../../../services/historyService";
 import { batchService } from "../../../services/batchService";
 
@@ -106,7 +106,7 @@ export default function MonitoramentoPorCaracteristica({ entidades, tipoEntidade
           eventos: eventosService,
           entidade: entidadesService(tipoEntidadeId),
           mutacoes: mutacoesService,
-          necessidades: necessidadesService,
+          necessidades: atividadesService,
         }
       })
 

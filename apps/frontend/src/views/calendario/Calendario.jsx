@@ -3,7 +3,7 @@ import { Container } from "react-bootstrap";
 
 import { useAuth } from "../../services/auth/authContext";
 import { eventosService } from "../../services/history/Service";
-import { plantasService, canteirosService, tarefasService, necessidadesService } from "../../services/crudService";
+import { plantasService, canteirosService, tarefasService, atividadesService } from "../../services/crudService";
 import { catalogosService } from "../../services/catalogosService";
 
 import CalendarioGridSemana from "./views/CalendarioGridSemana";
@@ -76,7 +76,7 @@ function CalendarioConteudo () {
       markLoaded();
     });
 
-    const unsubNecessidades = necessidadesService.subscribe((data) => {
+    const unsubAtividades = atividadesService.subscribe((data) => {
       setNecessidades(data);
       markLoaded();
     });
@@ -87,7 +87,7 @@ function CalendarioConteudo () {
       unsubCanteiros();
       unsubPlantas();
       unsubTarefas();
-      unsubNecessidades();
+      unsubAtividades();
     };
 
   }, []);

@@ -85,6 +85,12 @@ export function useMapaEngine() {
       payload: painelConfig,
     })
   }
+  const setShowContextMenu = (contextMenuConfig) => {
+    dispatch({
+      type: ACOES_MAPA.CONTEXTMENU_SHOW,
+      payload: contextMenuConfig,
+    })
+  }
 
   // ==== FILTER ==== //
   const setFilter = (filterConfig) => {
@@ -134,6 +140,7 @@ export function useMapaEngine() {
   const previewSetup = state.preview
   const showModal = state.show.modal
   const showPainel = state.show.painel
+  const showContextMenu = state.show.contextMenu
   const filters = state.filter
 
 /*   const isHeatmapActive = (tipoEntidadeId) => {
@@ -163,9 +170,10 @@ export function useMapaEngine() {
 
     showModal,
     setShowModal,
-
     showPainel,
     setShowPainel,
+    showContextMenu,
+    setShowContextMenu,
 
     setMapPreview,
     updateMapPreview,

@@ -1,5 +1,5 @@
 import { ENTIDADE, EVENTO, getNecessidadeKey, monitorar, ORIGEM } from "micro-agricultor";
-import { batchService, cacheService, entidadesService, eventosService, mutacoesService, necessidadesService } from "../../services/index.js";
+import { atividadesService, batchService, cacheService, entidadesService, eventosService, mutacoesService } from "../../services/index.js";
 import { log } from "../logger/index.js";
 import { ACUMULACAO } from "micro-agricultor/types/ACUMULACAO.js";
 import { armazenarMedidaDeCaracteristica, countPorCaracteristicaNoPeriodo, maxPorCaracteristicaNoPeriodo, minPorCaracteristicaNoPeriodo, somaPorCaracteristicaNoPeriodo } from "../sql/index.js";
@@ -273,7 +273,7 @@ export async function handleDispositivo(topic, message) {
         eventos: eventosService,
         entidade: entidadesService(tipoEntidadeId),
         mutacoes: mutacoesService,
-        necessidades: necessidadesService,
+        necessidades: atividadesService,
       },
     });
     limparCacheNecessidades = true;

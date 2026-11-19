@@ -15,7 +15,7 @@ export default function PainelMonitorar({ selection }) {
   const { cacheEntidades, reading } = useCache(["entidades"]);
   
   const [primaryType, setPrimaryType] = useState(selection.primaryType());
-  const [stringTimestamp, setStringTimestamp] = useState(toDateTimeLocal(new Date()));
+  const [stringTimestamp, setStringTimestamp] = useState(toDateTimeLocal(new Date().getTime()));
 
   
   const list = resolveSelection(selection, primaryType, cacheEntidades?.[primaryType]);

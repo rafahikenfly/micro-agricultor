@@ -7,7 +7,7 @@ import { ISOToReadableString, toDateTimeLocal } from "../../../utils/dateUtils";
 
 export default function PainelDesenhar({ data = {}, onClose, onConfirm, onCancel }) {
   // Carrega a última configuração da ferramenta, mas com o timestamp de agora.
-  const [stringTimestamp, setStringTimestamp] = useState(toDateTimeLocal(new Date()));
+  const [stringTimestamp, setStringTimestamp] = useState(toDateTimeLocal(new Date().getTime()));
   const [geometria, setGeometria] = useState(data.geometria ?? "");
   const [tipoEntidadeId, setTipoEntidadeId] = useState(data.tipoEntidadeId ?? "");
   const [grid, setGrid] = useState(data.grid ?? 1);

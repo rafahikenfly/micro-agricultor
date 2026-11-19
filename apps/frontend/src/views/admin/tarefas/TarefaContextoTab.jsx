@@ -37,8 +37,8 @@ export default function TarefaContextoTab({ formContexto, setFormContexto }) {
           inputLabel = "Entidades vinculadas"
           inputData = {novaEntidadeId}
           colunas = {[
-            {rotulo: "Id da Entidade", datakey: "a", render: (a)=>a},
-            {rotulo: "Nome da Entidade", datakey: "a", render: (a)=>cachesEntidade[formContexto.tipoEntidadeId]?.map.get(a)?.nome ?? `[Não é ${formContexto.tipoEntidadeId}]`}
+            {rotulo: "Id da Entidade", datakey: "entidadeId", render: (a)=>a},
+            {rotulo: "Nome da Entidade", datakey: "entidadeNome", render: (a)=>cachesEntidade[formContexto.tipoEntidadeId]?.map.get(a)?.nome ?? `[Não é ${formContexto.tipoEntidadeId}]`}
           ]}
         >
           <Form.Select

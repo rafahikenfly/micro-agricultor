@@ -1,7 +1,7 @@
 import { EVENTO, ORIGEM, ENTIDADE } from "../../types/index.js";
 
 import { criarEvento } from "../../domain/evento.rules.js";
-import { atenderNecessidade, getNecessidadeKey } from "../../domain/necessidade.rules.js";
+import { concluirAtividade, getAtividadeKey } from "../../domain/atividade.rules.js";
 import { monitorarPlanta } from "../../domain/planta.rules.js";
 import { aplicarRegraPorBatch } from "../batch.js";
 import { monitorarCanteiro } from "../../domain/canteiro.rules.js";
@@ -133,7 +133,7 @@ export async function monitorar({
       await batch.commitIfNeeded();
 
       // Recupera a necessidade, se existente
-      const necessidadeId = getNecessidadeKey({
+      const necessidadeId = getAtividadeKey({
         entidadeId: entidade.id,
         caracteristicaId,
         tipoEventoId: EVENTO.MONITORAMENTO.id,
@@ -147,7 +147,7 @@ export async function monitorar({
       }
 
       // Atualiza a necessidade
-      const necessidadeAtualizada = atenderNecessidade({
+      const necessidadeAtualizada = concluirAtividade({
         necessidade,
         agente: {uid: user.uid, tipo: ORIGEM.USER.id}, //TODO: nem sempre o monitoramento vem do usuário!
         timestamp

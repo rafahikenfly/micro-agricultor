@@ -18,7 +18,7 @@ export default function TarefaPlanejamentoTab({ formPlanejamento, setFormPlaneja
       <StandardInput label="Vencimento">
         <Form.Control
           type="datetime-local"
-          value={toDateTimeLocal(new Date(formPlanejamento.vencimento))}
+          value={toDateTimeLocal(formPlanejamento.vencimento)}
           onChange={(e) => setFormPlanejamento({  ...formPlanejamento, vencimento: new Date(e.target.value).getTime()}) }
         />
       </StandardInput>
@@ -53,7 +53,7 @@ export default function TarefaPlanejamentoTab({ formPlanejamento, setFormPlaneja
         <StandardInput label="Expira em">
           <Form.Control
             type="datetime-local"
-            value={toDateTimeLocal(new Date(formPlanejamento.recorrencia.expiraEm))}
+            value={toDateTimeLocal(formPlanejamento.recorrencia.expiraEm)}
             onChange={(e)=> setFormPlanejamento({ ...formPlanejamento,
               recorrencia: {...formPlanejamento.recorrencia, expiraEm: new Date(e.target.value).getTime()}
             })}

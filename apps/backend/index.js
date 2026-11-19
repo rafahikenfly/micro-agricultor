@@ -1,6 +1,6 @@
 import { log } from "./core/logger/index.js";
 import { startMQTT } from "./core/mqtt/index.js";
-import { supervisorTarefas } from "./listener/supervisorTarefas.js";
+import { supervisorAtividades } from "./listener/supervisorAtividades.js";
 import { runJob } from "./pipeline/runJob.js";
 import {
   dailyMaintenance,
@@ -30,7 +30,7 @@ async function main() {
 
 
   log("Iniciando listeners...");
-  await supervisorTarefas();
+  await supervisorAtividades();
 
   
   log("Iniciando tarefas agendadas...");

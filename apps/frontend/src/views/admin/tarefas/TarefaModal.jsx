@@ -1,17 +1,18 @@
 import { useState, useEffect } from "react";
 import { Modal, Form, Button, Tabs, Tab } from "react-bootstrap";
-import { validarTarefa, } from "micro-agricultor";
+import { getAtividadeKey, validarTarefa, } from "micro-agricultor";
 
 import { handleSaveForm } from "../../../utils/formUtils";
 
 import TarefaDadosTab from "./TarefaDadosTab";
 import TarefaContextoTab from "./TarefaContextoTab";
 import TarefaPlanejamentoTab from "./TarefaPlanejamentoTab";
-import TarefaExecucaoTab from "./TarefaExecucaoTab";
+import TarefaAtividadesTab from "./TarefaAtividadesTab";
 import TarefaResolucaoTab from "./TarefaResolucao";
 import AparenciaTab from "../../../components/common/AparenciaTab";
+import { atividadesService } from "../../../services/crudService";
 
-export default function TarefaModal({ show, onSave, onClose, data }) {
+export default function TarefaModal({ show, onSave, onClose, data, atividades, user }) {
 
   // Controle de tab
   const [tab, setTab] = useState("dados");
@@ -19,6 +20,16 @@ export default function TarefaModal({ show, onSave, onClose, data }) {
   // Formulário
   const [form, setForm] = useState(validarTarefa(data));
 
+  // Atividades
+  const salvarAtividades = (ats) => {
+    ats.forEach(data => {
+      const atKey = getAtividadeKey(data)
+      const existe = atividades.some(atividade => atividade.id === atKey);
+      const ref = atividadesService.getRefById(atKey);
+      if (existe) atividadesService.update(ref, data, user);
+      else        atividadesService.upsert(ref, data, user);
+    });
+  }
   // ========== CARREGAR DADOS ==========
   // Sanitiza data
   useEffect(() => { setForm(validarTarefa(data ?? {})); }, [data]);
@@ -62,10 +73,11 @@ export default function TarefaModal({ show, onSave, onClose, data }) {
                 setFormPlanejamento={(planejamento)=>setForm({...form, planejamento})}
               />
             </Tab>
-            <Tab eventKey="execucao" title="Execução">
-              <TarefaExecucaoTab
-                formExecucao={form.execucao}
-                setFormExecucao={(execucao)=>setForm({...form, execucao})}
+            <Tab eventKey="atividades" title="Atividades">
+              <TarefaAtividadesTab
+                formAtividades={atividades.filter((at)=>at.vinculo?.id === data.id)}
+                setFormAtividades={salvarAtividades}
+                tarefa={data}
               />
             </Tab>
             <Tab eventKey="resolucao" title="Resolução">

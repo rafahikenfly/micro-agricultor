@@ -12,7 +12,7 @@ export default function ({planta, svgRef, gRef, drag, dragStart, dragMove, cente
     && drag.type === "mover"
     && drag.entidade?.id === planta.id) return null;
 
-  const { selection, activeTool, setMapDrag, setShowModal } = useMapaEngine();
+  const { selection, activeTool, setMapDrag, setShowModal, setShowContextMenu } = useMapaEngine();
   const key = `${ENTIDADE.planta.id}:${planta.id}`;
   const selecionado = selection.isSelected(key);
   const primaria = selection.isPrimary(key);
@@ -89,6 +89,7 @@ export default function ({planta, svgRef, gRef, drag, dragStart, dragMove, cente
       eventos={{
         onClick: (evt) => {
           evt.stopPropagation();
+          setShowContextMenu(false);
           // Prioridade de pointerTool
           if (activeTool === "fotografar") {
             setShowModal({
@@ -111,10 +112,11 @@ export default function ({planta, svgRef, gRef, drag, dragStart, dragMove, cente
             onContextMenu?.(evt, ENTIDADE.planta.id, planta);
           }
         },
-        onMouseDown: (evt) => handleStartDrag(evt),
+        onMouseDown: (evt) => {setShowContextMenu(false); handleStartDrag(evt)},
         onMouseMove: (evt) => handleMouseMove(evt),
         onDoubleClick: (evt) => { 
           evt.stopPropagation();
+          setShowContextMenu(false);
           focusOn(planta);
         },
         onContextMenu: (evt) => {

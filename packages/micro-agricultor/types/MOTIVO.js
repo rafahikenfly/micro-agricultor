@@ -6,4 +6,5 @@ export const MOTIVO = {
  ACIMA: {id: "ACIMA", nome: "Valor acima do parâmetro"},
  ABAIXO: {id: "ABAIXO", nome: "Valor abaixo do parâmetro"},
  IGUAL: {id: "IGUAL", nome: "Valor exato do parâmetro"},
+ MANUAL: {id: "MANUAL", nome: "Definição manual do usuário"},
 }

@@ -9,7 +9,7 @@ import Loading from "../../../components/Loading";
 import { NoUser } from "../../../components/common/NoUser";
 
 import TarefaModal from "./TarefaModal";
-import { tarefasService } from "../../../services/crudService";
+import { atividadesService, tarefasService } from "../../../services/crudService";
 import { ESTADO_TAREFA, RECORRENCIA, VARIANTE } from "micro-agricultor";
 import { ISOToReadableString } from "../../../utils/dateUtils";
 import { useMemo } from "react";
@@ -21,6 +21,7 @@ export default function TarefasCRUD() {
   if (!user) return <NoUser />
 
   const [tarefas, setTarefas] = useState([]);
+  const [atividades, setAtividades] = useState([]);
   const [loading, setLoading] = useState(true);
   const [editando, setEditando] = useState(null);
   const [filtros, setFiltros] = useState({
@@ -46,14 +47,32 @@ export default function TarefasCRUD() {
   /* ================= CARREGAR DADOS ================= */
   useEffect(() => {
     setLoading(true);
+    setTarefas([]);
+    setAtividades([]);
+    let loaded = 0;
+    const total = 2;
 
-    const unsub = tarefasService.subscribe((data) => {
+    const markLoaded = () => {
+      loaded++;
+      if (loaded === total) setLoading(false);
+    };
+
+    const unsubTarefas = tarefasService.subscribe((data) => {
       setTarefas(data);
-      setLoading(false); // só desliga quando os dados chegam
+      markLoaded();
     });
 
-    return unsub;
+    const unsubAtividades = atividadesService.subscribe((data) => {
+      setAtividades(data);
+      markLoaded();
+    });
+
+    return () => {
+      unsubTarefas();
+      unsubAtividades();
+    };
   }, []);
+
 
   /* ================= CRUD ================= */
   const { criar, editar, duplicar, atualizar, arquivar, desarquivar, apagarComConfirmacao, } = useCrudUI({
@@ -97,8 +116,13 @@ export default function TarefasCRUD() {
         acoes = {[
           {rotulo: "📝", funcao: editar, variant:VARIANTE.YELLOW.variant},
           {rotulo: "⧉", funcao: duplicar, variant: VARIANTE.GREY.variant},
-          {rotulo: "🗑️", funcao: apagarComConfirmacao, variant: VARIANTE.RED.variant},
-          { toggle: "isArchived",
+          {toggle: "isDeleted",
+            rotulo: "U",
+            rotuloFalse: "🗑️",
+            funcao: ()=>{}, //TODO
+            funcaoFalse: apagarComConfirmacao,
+            variant: VARIANTE.RED.variant},
+          {toggle: "isArchived",
             rotulo: "💤",
             rotuloFalse: "⚡",
             funcao: desarquivar,
@@ -117,6 +141,8 @@ export default function TarefasCRUD() {
         }}
         onSave={atualizar}
         data={editando}
+        atividades={atividades}
+        user={user}
       />
     </Container>
   );

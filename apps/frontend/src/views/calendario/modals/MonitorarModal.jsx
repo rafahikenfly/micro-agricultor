@@ -2,7 +2,7 @@ import { useEffect, useState } from "react"
 import { Button, Form, Modal } from "react-bootstrap"
 import { StandardCard, StandardInput } from "../../../utils/formUtils"
 import { eventosService, mutacoesService } from "../../../services/historyService"
-import { necessidadesService, tarefasService, entidadesService } from "../../../services/crudService"
+import { tarefasService, entidadesService, atividadesService } from "../../../services/crudService"
 import { useCalendarioEngine } from "../CalendarioEngine"
 import { useToast } from "../../../services/toast/toastProvider"
 import { useAuth } from "../../../services/auth/authContext"
@@ -25,7 +25,7 @@ export const MonitorarModal = ({show, data, onClose}) => {
   
   const engine = useCalendarioEngine();
 
-  const [stringTimestamp, setStringTimestamp] = useState(toDateTimeLocal(new Date()));
+  const [stringTimestamp, setStringTimestamp] = useState(toDateTimeLocal(new Date().getTime()));
   
   const [form, setForm] = useState({})
   const [caracteristica, setCaracteristica] = useState({})
@@ -120,7 +120,7 @@ export const MonitorarModal = ({show, data, onClose}) => {
           eventos: eventosService,
           entidade: entidadesService(data.contexto.tipoEntidadeId),
           historicoEfeitos: mutacoesService,
-          necessidades: necessidadesService,
+          necessidades: atividadesService,
         }
       })
       //Conclui a tarefa

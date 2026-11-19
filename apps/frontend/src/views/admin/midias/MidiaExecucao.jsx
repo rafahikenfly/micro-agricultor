@@ -13,28 +13,28 @@ export default function MidiaExecucaoTab({ formExecucao, setFormExecucao }) {
       <StandardInput label="Adquirida em">
         <Form.Control
           type="datetime-local"
-          value={toDateTimeLocal(new Date(formExecucao.adquiridaEm))}
+          value={toDateTimeLocal(formExecucao.adquiridaEm)}
           onChange={(e)=> setFormExecucao({ ...formExecucao, adquiridaEm: new Date(e.target.value).getTime()})}
         />
       </StandardInput>
       <StandardInput label="Adquirida até">
         <Form.Control
           type="datetime-local"
-          value={toDateTimeLocal(new Date(formExecucao.adquiridaAte))}
+          value={toDateTimeLocal(formExecucao.adquiridaAte)}
           onChange={(e)=> setFormExecucao({ ...formExecucao, adquiridaAte: new Date(e.target.value).getTime()})}
         />
       </StandardInput>
       <StandardInput label="Inicado em">
         <Form.Control
           type="datetime-local"
-          value={toDateTimeLocal(new Date(formExecucao.iniciadoEm))}
+          value={toDateTimeLocal(formExecucao.iniciadoEm)}
           onChange={(e)=> setFormExecucao({ ...formExecucao, iniciadoEm: new Date(e.target.value).getTime()})}
         />
       </StandardInput>
       <StandardInput label="Finalizado em">
         <Form.Control
           type="datetime-local"
-          value={toDateTimeLocal(new Date(formExecucao.finalizadoEm))}
+          value={toDateTimeLocal(formExecucao.finalizadoEm)}
           onChange={(e)=> setFormExecucao({ ...formExecucao, finalizadoEm: new Date(e.target.value).getTime()})}
         />
       </StandardInput>
