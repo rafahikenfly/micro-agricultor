@@ -166,8 +166,9 @@ void loopIdleTimeout();
 void loopOkTimeout();
 
   // Campos customizados para o MQTT
-  WiFiManagerParameter* pMqttServer;
-  WiFiManagerParameter* pDeviceId;
+//  WiFiManager* pWm = nullptr;
+//  WiFiManagerParameter* pMqttServer;
+//  WiFiManagerParameter* pDeviceId;
 
   // ==
 // SETUP
@@ -216,10 +217,22 @@ void setupPins() {
   digitalWrite(GRBL_RESUME_PIN, HIGH);
 }
 void saveConfigCallback() {
-  logDebug(DEBUG_INFO, "Salvando...");
+  logDebug(DEBUG_VERBOSE, "saveConfigCallback iniciado em %lu ms", millis());
+  String novoSsid = "";
+  String novaSenha = "";
+
+//  if (pWm != nullptr) {
+//    novoSsid = pWm->getWiFiSSID();
+//    novaSenha = pWm->getWiFiPass();
+//  }
   preferences.begin("xylema-cfg", false);
-  preferences.putString("mqttServer", pMqttServer->getValue());
-  preferences.putString("deviceId", pDeviceId->getValue());
+//  if (novoSsid.length() > 0) {
+//    preferences.putString("ssid", novoSsid);
+//  }
+//  if (novaSenha.length() == 0) {
+//    novaSenha = WiFi.psk();
+//  }
+
   preferences.end();
 
   logDebug(DEBUG_INFO, "Configurações salvas com sucesso.");
@@ -228,16 +241,17 @@ void saveConfigCallback() {
   delay(3000);
 }
 void wifiConfig() {
+  logDebug(DEBUG_VERBOSE, "wifiConfig iniciado em %lu ms", millis());
   logDebug(DEBUG_EVENT, "Xylema em mode de configuração Wi-fi. Acesse a rede %s.", CONFIG_NETWORK);
   led(255,255,255);
   WiFiManager wm;
     
-  WiFiManagerParameter  mqttServer("mqttServer", "IP do Servidor MQTT", "192.168.18.15", 40);
-  WiFiManagerParameter  deviceId("deviceId", "Id do Dispositivo", "Dzujtc3Vp2AhofL1xtBr", 40);
-  pMqttServer = &mqttServer;
-  pDeviceId = &deviceId;
-  wm.addParameter(&mqttServer);
-  wm.addParameter(&deviceId);
+//  WiFiManagerParameter  mqttServer("mqttServer", "IP do Servidor MQTT", "192.168.18.15", 40);
+//  WiFiManagerParameter  deviceId("deviceId", "Id do Dispositivo", "Dzujtc3Vp2AhofL1xtBr", 40);
+//  pMqttServer = &mqttServer;
+//  pDeviceId = &deviceId;
+//  wm.addParameter(&mqttServer);
+//  wm.addParameter(&deviceId);
   
   wm.setSaveConfigCallback(saveConfigCallback);
   
@@ -250,18 +264,19 @@ void wifiConfig() {
   }
 }
 void lerConfig() {
+  logDebug(DEBUG_VERBOSE, "lerConfig iniciado em %lu ms", millis());
   preferences.begin("xylema-cfg", true); // Modo leitura (read-only)
   
   // Carrega os valores salvos, ou usa um padrão caso estejam vazios
-  ssid = preferences.getString("ssid", "DEFAULT_SSID");
-  password = preferences.getString("password", "DEFAULT_PASS");
+  ssid = preferences.getString("ssid", "Ravi");
+  password = preferences.getString("password", "ravi2605");
   mqtt_server = preferences.getString("mqttServer", "192.168.18.15");
   mqtt_command_channel = preferences.getString("deviceId", "Dzujtc3Vp2AhofL1xtBr")+"/comandos";   // Padrão Dzujtc3Vp2AhofL1xtBr
   mqtt_ack_channel = preferences.getString("deviceId", "Dzujtc3Vp2AhofL1xtBr")+"/ack";
   mqtt_status_channel = preferences.getString("deviceId", "Dzujtc3Vp2AhofL1xtBr")+"/estado";
   mqtt_event_channel = preferences.getString("deviceId", "Dzujtc3Vp2AhofL1xtBr")+"/evento";
   intervaloEstado = preferences.getInt("intervalo", 10000);                                       // Padrão 10000ms
-  debugLevel = preferences.getInt("dbg_level", 2);                                                // Padrão 2 (INFO) se não existir
+  debugLevel = preferences.getInt("dbg_level", DEBUG_VERBOSE);                                    // Padrão DEBUG_VERBOSE se não existir
 
   // Tenta ler o pwmMax. Se a chave "pwmMax" existir, o getBytes preenche o array.
   size_t bytesMax = preferences.getBytes("pwmMax", pwmMax, sizeof(pwmMax));
@@ -326,6 +341,7 @@ void lerConfig() {
 // CONECTIVIDADE
 // ==
 void connectWiFI() {
+  logDebug(DEBUG_VERBOSE, "connectWiFI iniciado em %lu ms", millis());
   delay(10);
   led(255, 120, 0); // Indica tentativa de conexão
   logDebug(DEBUG_EVENT, "Conectando ao WiFi...");
@@ -351,10 +367,12 @@ void connectWiFI() {
     delay(1000);
 }
 void setupMQTT() {
-    client.setServer(mqtt_server.c_str(), 1883);
-    client.setCallback(callbackMQTT);  
+  logDebug(DEBUG_VERBOSE, "setupMQTT iniciado em %lu ms", millis());
+  client.setServer(mqtt_server.c_str(), 1883);
+  client.setCallback(callbackMQTT);  
 }
 void connectMQTT() {
+  logDebug(DEBUG_VERBOSE, "connectMQTT iniciado em %lu ms", millis());
   led(64, 30, 0);
   logDebug(DEBUG_EVENT, "Conectando ao MQTT...");
 
@@ -558,6 +576,7 @@ void loopLED() {
   led(255, 255, 255);
 }
 void handlePush(unsigned long duracaoPush) {
+  logDebug(DEBUG_VERBOSE, "handlePush iniciado em %lu ms", millis());
   bool eLongPush = (duracaoPush >= longPushMs);
 
   // Caso 1: Xylema Bloqueado
@@ -632,6 +651,7 @@ void logWaiting(int level) {
 // COMUNICACAO MQTT
 // ==
 void callbackMQTT(char* topic, byte* payload, unsigned int length) {
+  logDebug(DEBUG_VERBOSE, "callbackMQTT iniciado em %lu ms", millis());
   JsonDocument doc;
   DeserializationError error = deserializeJson(doc, payload, length);
 
@@ -748,6 +768,7 @@ void reportEventMQTT(int tipo, String mensagem, String origem) {
 // FILA
 // ===
 bool handleComandoXylema(ComandoCNC comando, bool popQueue = true) {
+  logDebug(DEBUG_VERBOSE, "handleComandoXylema iniciado em %lu ms", millis());
   bool ok = false;
   if (!comando.rt && comando.job != jobAtual) {
     logDebug(DEBUG_ERROR, "Xylema ocupado com outra tarefa: %s", jobAtual);
